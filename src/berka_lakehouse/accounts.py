@@ -13,3 +13,8 @@ def with_frequency_label(accounts: DataFrame) -> DataFrame:
         .when(frequency == "POPLATEK PO OBRATU", "after transaction")
     )
     return accounts.withColumn("frequency_label", label)
+
+
+def accounts_per_district(accounts: DataFrame) -> DataFrame:
+    """Count the accounts in each district."""
+    return accounts.groupBy("district_id").agg(F.count("*").alias("accounts"))
