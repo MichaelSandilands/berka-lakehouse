@@ -1,2 +1,1 @@
-def hello() -> str:
-    return "Hello from berka-lakehouse!"
+"""Berka's bank data as a lakehouse: Spark and Delta Lake transformations."""
