@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Run a command with Databricks Connect, in its own environment: .venv-databricks.
+# Local Spark stays in .venv. The two must never share one, because both install `pyspark`.
+exec env UV_PROJECT_ENVIRONMENT=.venv-databricks uv run --no-group local --group databricks "$@"
