@@ -1,6 +1,6 @@
 """Transformations for Berka's transactions."""
 
-from pyspark.sql import DataFrame
+from pyspark.sql import DataFrame, Window
 from pyspark.sql import functions as F
 
 
@@ -30,3 +30,15 @@ def monthly_totals(trans: DataFrame) -> DataFrame:
         F.sum(F.when(credit, F.col("amount")).otherwise(0)).alias("money_in"),
         F.sum(F.when(~credit, F.col("amount")).otherwise(0)).alias("money_out"),
     )
+
+
+def with_running_balance(trans: DataFrame) -> DataFrame:
+    """Add running_balance: each account's credits minus debits so far, in date order."""
+    credit = F.col("direction") == "credit"
+    signed = F.when(credit, F.col("amount")).otherwise(-F.col("amount"))
+    so_far = (
+        Window.partitionBy("account_id")
+        .orderBy("trans_date", "trans_id")
+        .rowsBetween(Window.unboundedPreceding, Window.currentRow)
+    )
+    return trans.withColumn("running_balance", F.sum(signed).over(so_far))
