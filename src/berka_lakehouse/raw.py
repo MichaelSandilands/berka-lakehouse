@@ -21,3 +21,13 @@ LOAN_SCHEMA = (
     "loan_id INT, account_id INT, date STRING, amount DECIMAL(15,2), duration INT, "
     "payments DECIMAL(15,2), status STRING"
 )
+
+
+# Berka's districts. The 1995 figures stay text: one district has "?" instead of a number.
+DISTRICT_SCHEMA = (
+    "district_id INT, district_name STRING, region STRING, inhabitants INT, "
+    "municipalities_under_500 INT, municipalities_500_1999 INT, municipalities_2000_9999 INT, "
+    "municipalities_over_10000 INT, cities INT, urban_ratio DOUBLE, average_salary INT, "
+    "unemployment_1995 STRING, unemployment_1996 DOUBLE, entrepreneurs_per_1000 INT, "
+    "crimes_1995 STRING, crimes_1996 INT"
+)
