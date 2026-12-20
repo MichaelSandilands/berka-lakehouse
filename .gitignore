@@ -14,3 +14,7 @@ data/raw/
 
 # Secrets and local settings
 .env
+
+# Delta tables made on this laptop, and coverage's data file
+data/delta/
+.coverage
