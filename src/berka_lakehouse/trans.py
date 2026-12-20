@@ -21,3 +21,12 @@ def clean_trans(raw: DataFrame) -> DataFrame:
         F.col("bank").alias("partner_bank"),
         F.col("account").alias("partner_account"),
     )
+
+
+def monthly_totals(trans: DataFrame) -> DataFrame:
+    """Total the money in and out of the bank each month."""
+    credit = F.col("direction") == "credit"
+    return trans.groupBy(F.trunc(F.col("trans_date"), "month").alias("month")).agg(
+        F.sum(F.when(credit, F.col("amount")).otherwise(0)).alias("money_in"),
+        F.sum(F.when(~credit, F.col("amount")).otherwise(0)).alias("money_out"),
+    )
