@@ -13,3 +13,11 @@ TRANS_SCHEMA = (
 def read_berka(spark: SparkSession, path: str, schema: str) -> DataFrame:
     """Read one of Berka's semicolon files, stopping at any row that doesn't fit the schema."""
     return spark.read.csv(path, sep=";", header=True, schema=schema, mode="FAILFAST")
+
+
+# Berka's accounts and loans, as they arrive. Loan amounts and payments are exact money.
+ACCOUNT_SCHEMA = "account_id INT, district_id INT, frequency STRING, date STRING"
+LOAN_SCHEMA = (
+    "loan_id INT, account_id INT, date STRING, amount DECIMAL(15,2), duration INT, "
+    "payments DECIMAL(15,2), status STRING"
+)
