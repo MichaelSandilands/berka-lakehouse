@@ -22,6 +22,8 @@ def spark(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SparkSession]:
         .config("spark.sql.shuffle.partitions", "1")
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.warehouse.dir", str(warehouse))
+        # Delta reads its log with 50 tasks by default; tiny test tables need one.
+        .config("spark.databricks.delta.snapshotPartitions", "1")
     ).getOrCreate()
     yield session
     session.stop()
