@@ -1,0 +1,10 @@
+{
+  "name": "berka-silver-loan",
+  "catalog": "berka",
+  "schema": "silver_pipeline",
+  "serverless": true,
+  "development": true,
+  "libraries": [
+    {"file": {"path": "/Workspace/Shared/berka-pipelines/silver_loan.sql"}}
+  ]
+}
