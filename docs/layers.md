@@ -17,3 +17,21 @@ Every row has four more columns:
 `load_bronze` uses Auto Loader with a checkpoint per table, so each file is loaded once,
 however often it runs. A column a file has but the schema doesn't is kept in `_rescued_data`.
 The tables are append-only (`delta.appendOnly`): corrections arrive as new rows.
+
+## Silver
+
+`berka.silver` holds six tables built from bronze: `account`, `client`, `disp`, `district`,
+`loan` and `trans`. Each has real types (money as `DECIMAL(15,2)`), Berka's codes in English,
+one row per key (the latest load wins), and `_source_file` and `_loaded_at` from bronze.
+
+The tables are declared first, with `NOT NULL` columns and `CHECK` constraints, and rebuilt
+by overwriting rows by name, so the rules stay. Before writing, each row is checked against
+`RULES`: a `warn` rule is counted, a `drop` rule sends the row to the table's `_quarantine`
+table with the rules it broke, and a `fail` rule stops the build.
+
+`client.birth_date` and `client.gender` are personal data, decoded from the birth number,
+which silver drops.
+
+Silver was reconciled with Phase 1: every table's row count, the credit and debit split,
+the loan statuses and the gender split all match. `loan` was also built as a declarative
+pipeline with the same rules; the two tables hold the same 682 rows.
