@@ -6,11 +6,14 @@ import re
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
+from azure.core.exceptions import ResourceNotFoundError
 from azure.identity import DefaultAzureCredential
 from azure.storage.filedatalake import DataLakeServiceClient, FileSystemClient
 
 # Where the raw files go inside the landing container.
 RAW_FOLDER = "berka/raw"
+# How much of a file to read at a time when checksumming it.
+CHUNK = 4 * 1024 * 1024
 
 
 def file_system(account: str, container: str) -> FileSystemClient:
@@ -23,6 +26,17 @@ def file_system(account: str, container: str) -> FileSystemClient:
         f"https://{account}.dfs.core.windows.net", credential=DefaultAzureCredential()
     )
     return service.get_file_system_client(container)
+
+
+def local_checksums(folder: Path, names: Iterable[str]) -> dict[str, str]:
+    """The SHA-256 of each named file in a folder, by name; missing files are left out."""
+    found = {}
+    for name in names:
+        path = folder / name
+        if path.is_file():
+            with path.open("rb") as data:
+                found[name] = sha256_chunks(iter(lambda: data.read(CHUNK), b""))
+    return found
 
 
 def upload(fs: FileSystemClient, files: Iterable[Path]) -> list[str]:
@@ -38,13 +52,19 @@ def upload(fs: FileSystemClient, files: Iterable[Path]) -> list[str]:
 
 
 def remote_checksums(fs: FileSystemClient) -> dict[str, str]:
-    """Download every file in RAW_FOLDER and return its SHA-256, by file name."""
+    """Download every file in RAW_FOLDER and return its SHA-256, by file name.
+
+    A folder that doesn't exist yet holds nothing, so its result is empty.
+    """
     found = {}
-    for path in fs.get_paths(path=RAW_FOLDER):
-        if path.is_directory:
-            continue
-        stream = fs.get_file_client(path.name).download_file()
-        found[path.name.rsplit("/", 1)[-1]] = sha256_chunks(stream.chunks())
+    try:
+        for path in fs.get_paths(path=RAW_FOLDER):
+            if path.is_directory:
+                continue
+            stream = fs.get_file_client(path.name).download_file()
+            found[path.name.rsplit("/", 1)[-1]] = sha256_chunks(stream.chunks())
+    except ResourceNotFoundError:
+        return {}
     return found
 
 
@@ -60,6 +80,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     fs = file_system(args.account, args.container)
     if args.action == "upload":
         raw = args.checksums.parent / "raw"
+        local = compare(expected, local_checksums(raw, expected))
+        for problem in local:
+            print(f"{problem} in {raw}")
+        if local:
+            print("nothing uploaded: fix the local files first")
+            return 1
         names = upload(fs, (raw / name for name in expected))
         print(f"uploaded {len(names)} files to {args.container}/{RAW_FOLDER}")
         return 0

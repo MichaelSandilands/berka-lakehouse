@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import IO, Any, cast
 
 import pytest
+from azure.core.exceptions import ResourceNotFoundError
 from azure.storage.filedatalake import FileSystemClient
 
 from berka_lakehouse import lake
@@ -92,6 +93,8 @@ class FakeFileSystem:
         return FakeFile(self.store, name)
 
     def get_paths(self, path: str) -> Iterator[Any]:
+        if not any(name.startswith(path + "/") for name in self.store):
+            raise ResourceNotFoundError("The specified path does not exist.")
         yield SimpleNamespace(name=path, is_directory=True)
         for name in sorted(self.store):
             if name.startswith(path + "/"):
@@ -115,6 +118,20 @@ def test_upload_then_remote_checksums(tmp_path: Path) -> None:
     assert lake.remote_checksums(client) == {
         "card.asc": hashlib.sha256(b"card data").hexdigest(),
         "loan.asc": hashlib.sha256(b"loan data").hexdigest(),
+    }
+
+
+def test_remote_checksums_of_a_folder_that_does_not_exist_yet() -> None:
+    _, client = fake()
+
+    assert lake.remote_checksums(client) == {}
+
+
+def test_local_checksums_leaves_out_missing_files(tmp_path: Path) -> None:
+    (tmp_path / "loan.asc").write_bytes(b"loan data")
+
+    assert lake.local_checksums(tmp_path, ["loan.asc", "card.asc"]) == {
+        "loan.asc": hashlib.sha256(b"loan data").hexdigest()
     }
 
 
@@ -165,4 +182,35 @@ def test_main_check_fails_and_says_why(
     assert capsys.readouterr().out.splitlines() == [
         "missing: card.asc",
         "differs: loan.asc",
+    ]
+
+
+def test_main_upload_refuses_missing_or_changed_local_files(
+    project: FakeFileSystem, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Path("raw/card.asc").unlink()
+    Path("raw/loan.asc").write_bytes(b"changed")
+
+    assert (
+        lake.main(["upload", "--account", "stberkatest", "--checksums", "raw.sha256"])
+        == 1
+    )
+    assert project.store == {}
+    assert capsys.readouterr().out.splitlines() == [
+        "missing: card.asc in raw",
+        "differs: loan.asc in raw",
+        "nothing uploaded: fix the local files first",
+    ]
+
+
+def test_main_check_says_every_file_is_missing_before_any_upload(
+    project: FakeFileSystem, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert (
+        lake.main(["check", "--account", "stberkatest", "--checksums", "raw.sha256"])
+        == 1
+    )
+    assert capsys.readouterr().out.splitlines() == [
+        "missing: card.asc",
+        "missing: loan.asc",
     ]
