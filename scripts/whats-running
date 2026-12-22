@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Everything in the Azure subscription, and what each kind of thing bills for while idle.
+# Saves what it saw in logs/, which Git ignores. A failed call is reported, and the rest runs.
+#   scripts/whats-running
+set -uo pipefail
+mkdir -p logs
+out="logs/whats-running-$(date +%Y%m%d-%H%M%S).txt"
+{
+    echo "when: $(date -Is)"
+    if account=$(timeout 60 az account show --query "join(' ', [name, state])" --output tsv 2>&1); then
+        echo "subscription: $account"
+    else
+        echo "could not read the subscription: $account"
+    fi
+    if resources=$(timeout 120 az resource list --output json 2>&1); then
+        printf '%s' "$resources" | uv run whats-running-report
+    else
+        echo "could not list resources: $resources"
+    fi
+} | tee "$out"
+echo "saved: $out"

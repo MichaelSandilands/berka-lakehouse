@@ -21,3 +21,4 @@ data/delta/
 
 # The Databricks Connect environment
 .venv-*
+logs/
