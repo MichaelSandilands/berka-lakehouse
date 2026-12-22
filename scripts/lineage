@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# What a table was built from, as Unity Catalog's lineage records it.
+#   scripts/lineage CATALOG.SCHEMA.TABLE
+# Uses the CLI profile in DATABRICKS_PROFILE, or free.
+set -uo pipefail
+table=${1:?a table, such as berka.gold.loan_book}
+profile=${DATABRICKS_PROFILE:-free}
+databricks api get "/api/2.0/lineage-tracking/table-lineage?table_name=$table" --profile "$profile" \
+    | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+sources = set()
+for up in d.get("upstreams", []):
+    t = up.get("tableInfo")
+    if t:
+        sources.add(".".join(t.get(k, "?") for k in ("catalog_name", "schema_name", "name")))
+    f = up.get("fileInfo")
+    if f:
+        sources.add(f.get("path", "?"))
+print(sys.argv[1], "<-", ", ".join(sorted(sources)) or "nothing recorded")
+' "$table"

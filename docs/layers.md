@@ -35,3 +35,17 @@ which silver drops.
 Silver was reconciled with Phase 1: every table's row count, the credit and debit split,
 the loan statuses and the gender split all match. `loan` was also built as a declarative
 pipeline with the same rules; the two tables hold the same 682 rows.
+
+## Gold
+
+`berka.gold` holds three tables built from silver, and it is the only layer readers get.
+
+| Table | One row per | Holds |
+| :--- | :--- | :--- |
+| `loan_book` | loan | the loan, its account's district and region, the owner's birth date and gender |
+| `loan_portfolio` | district with loans | loans, money lent, bad loans and their share |
+| `monthly_volumes` | month and direction | transactions and money |
+
+The tables are declared first, with comments, and rebuilt by overwriting rows by name, so
+their grants, masks and filters stay. Gold was reconciled with silver: 682 loans and
+103,261,740.00 lent, 76 of them bad, and 405,083 credits and 651,237 debits.

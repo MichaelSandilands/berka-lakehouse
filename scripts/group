@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Make and use account groups from the workspace, with the Databricks CLI.
+#   scripts/group create NAME   make the group if it doesn't exist, and let it use the workspace
+#   scripts/group join NAME     add yourself to it
+#   scripts/group leave NAME    take yourself out of it
+#   scripts/group show NAME     list its members
+# Uses the CLI profile in DATABRICKS_PROFILE, or free.
+set -uo pipefail
+action=${1:?create, join, leave or show}
+name=${2:?a group name}
+profile=${DATABRICKS_PROFILE:-free}
+scim=/api/2.0/account/scim/v2/Groups
+
+json() { python3 -c "import json, sys; d = json.load(sys.stdin); print($1)"; }
+
+if ! id=$(databricks api get "$scim?filter=displayName%20eq%20%22$name%22" --profile "$profile" \
+    | json 'd["Resources"][0]["id"] if d.get("Resources") else ""'); then
+    echo "could not reach the workspace" >&2
+    exit 1
+fi
+if [ "$action" != create ] && [ -z "$id" ]; then
+    echo "no group called $name" >&2
+    exit 1
+fi
+
+case $action in
+create)
+    if [ -n "$id" ]; then
+        echo "group $name exists"
+    else
+        id=$(databricks api post "$scim" --profile "$profile" --json "{\"displayName\": \"$name\"}" \
+            | json 'd["id"]') || exit 1
+        echo "made group $name"
+    fi
+    databricks api put "/api/2.0/preview/permissionassignments/principals/$id" --profile "$profile" \
+        --json '{"permissions": ["USER"]}' > /dev/null || exit 1
+    echo "group $name may use this workspace"
+    ;;
+join | leave)
+    me=$(databricks current-user me --profile "$profile" --output json | json 'd["id"]') || exit 1
+    patch='"schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"]'
+    if [ "$action" = join ]; then
+        body="{$patch, \"Operations\": [{\"op\": \"add\", \"value\": {\"members\": [{\"value\": \"$me\"}]}}]}"
+    else
+        body="{$patch, \"Operations\": [{\"op\": \"remove\", \"path\": \"members[value eq \\\"$me\\\"]\"}]}"
+    fi
+    databricks api patch "$scim/$id" --profile "$profile" --json "$body" > /dev/null || exit 1
+    echo "you have asked to $action $name; SQL can take up to 5 minutes to see it"
+    ;;
+show)
+    databricks api get "$scim/$id" --profile "$profile" \
+        | json '"'"$name"': " + str(len(d.get("members", []))) + " member(s)"'
+    ;;
+*)
+    echo "unknown action: $action (create, join, leave or show)" >&2
+    exit 1
+    ;;
+esac
