@@ -58,3 +58,7 @@ convention = "google"
 # separately and refuses to install both in one environment.
 default-groups = ["dev", "local"]
 conflicts = [[{ group = "local" }, { group = "databricks" }]]
+
+[project.scripts]
+budget-body = "berka_lakehouse.budget:main"
+whats-running-report = "berka_lakehouse.whats_running:main"
