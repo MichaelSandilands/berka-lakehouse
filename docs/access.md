@@ -37,6 +37,8 @@ Data Contributor on the storage account, so Unity Catalog can read and write it.
 - **No keys.** Shared-key access is turned off on the storage account, so its account keys
   and any SAS token signed with them are refused. Every request signs in through Entra ID.
 - **Least privilege.** Data roles are given on one resource, not on the subscription.
+- **Roles, not ACLs.** Containers are made through the control plane, so no person owns their
+  top folder through an access control list. Every grant shows in `az role assignment list`.
 - **Software uses managed identities.** Azure keeps their credentials; nobody sees them.
   A service principal with a client secret is a password in a file, so this project has none.
 - **Secrets live in Key Vault.** Code reads them by name, signed in as itself, and never
@@ -47,4 +49,3 @@ Data Contributor on the storage account, so Unity Catalog can read and write it.
 ## Check it
 
     az role assignment list --scope <the resource's ID> --output table
-
