@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Everything in the Azure subscription, and what each kind of thing bills for while idle.
+# Everything in the Azure subscription, and what each kind of thing bills for while idle; and,
+# if there is a Databricks workspace, its SQL warehouses, checked against the house rules.
 # Saves what it saw in logs/, which Git ignores. A failed call is reported, and the rest runs.
 #   scripts/whats-running
 set -uo pipefail
@@ -14,6 +15,13 @@ out="logs/whats-running-$(date +%Y%m%d-%H%M%S).txt"
     fi
     if resources=$(timeout 120 az resource list --output json 2>&1); then
         printf '%s' "$resources" | uv run whats-running-report
+        if printf '%s' "$resources" | grep -qi '"microsoft.databricks/workspaces"'; then
+            if warehouses=$(timeout 120 databricks warehouses list --profile azure --output json 2>&1); then
+                printf '%s' "$warehouses" | uv run warehouse-report
+            else
+                echo "could not list SQL warehouses: $warehouses"
+            fi
+        fi
     else
         echo "could not list resources: $resources"
     fi
