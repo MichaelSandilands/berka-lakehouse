@@ -1,0 +1,8 @@
+# Findings looked at and accepted. One line each: commit, file, rule, line.
+# Lab 09's AZ_KEY_VAULT=<name>: a vault's name, not a key.
+2f742e85235a8ae79031beedbf8a97b0a885c57f:lab/09-storage-secrets-jupyterlab.ipynb:generic-api-key:31
+2f742e85235a8ae79031beedbf8a97b0a885c57f:lab/09-storage-secrets-nvim.ipynb:generic-api-key:31
+2f742e85235a8ae79031beedbf8a97b0a885c57f:lab/09-storage-secrets-vscode.ipynb:generic-api-key:31
+7c1f573775ff8f0d6e157324a6b434bc87367999:lab/09-storage-secrets-jupyterlab.ipynb:generic-api-key:31
+7c1f573775ff8f0d6e157324a6b434bc87367999:lab/09-storage-secrets-nvim.ipynb:generic-api-key:31
+7c1f573775ff8f0d6e157324a6b434bc87367999:lab/09-storage-secrets-vscode.ipynb:generic-api-key:31
